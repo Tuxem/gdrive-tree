@@ -1,0 +1,20 @@
+# Fichiers de secrets et d'identifiants Google
+credentials.json
+token.json
+
+# Fichiers et dossiers Python
+__pycache__/
+*.pyc
+venv/
+.venv/
+env/
+.env
+
+# Fichiers de système d'exploitation
+.DS_Store
+
+# Fichiers d'IDE
+.idea/
+.vscode/
+*.swp
+*.swo
