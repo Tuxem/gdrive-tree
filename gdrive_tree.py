@@ -1,5 +1,6 @@
 import os.path
 import sys
+import argparse
 from google.auth.transport.requests import Request
 from google.oauth2.credentials import Credentials
 from google_auth_oauthlib.flow import InstalledAppFlow
@@ -47,10 +48,13 @@ def get_drive_service():
         print(f"Une erreur est survenue lors de la création du service Drive: {error}")
         return None
 
-def display_tree(service, folder_id, prefix=""):
+def display_tree(service, folder_id, prefix="", current_depth=0, max_depth=None):
     """
     Affiche de manière récursive l'arborescence d'un dossier Google Drive.
     """
+    if max_depth is not None and current_depth >= max_depth:
+        return
+
     query = f"'{folder_id}' in parents and trashed=false"
     try:
         results = (
@@ -78,7 +82,7 @@ def display_tree(service, folder_id, prefix=""):
             # Si c'est un dossier, on appelle récursivement la fonction
             if item["mimeType"] == "application/vnd.google-apps.folder":
                 new_prefix = prefix + ("    " if is_last else "│   ")
-                display_tree(service, item["id"], new_prefix)
+                display_tree(service, item["id"], new_prefix, current_depth + 1, max_depth)
 
     except HttpError as error:
         print(f"{prefix}└── ERREUR: Impossible d'accéder au dossier. Vérifiez l'ID et vos permissions: {error}")
@@ -88,11 +92,19 @@ def main():
     """
     Fonction principale du script.
     """
+    parser = argparse.ArgumentParser(description="Affiche l'arborescence d'un dossier Google Drive.")
+    parser.add_argument("folder_id", nargs='?', default=None, help="L'ID du dossier Google Drive à afficher.")
+    parser.add_argument("--max-depth", type=int, help="Profondeur maximale de l'arborescence à afficher.")
+    
+    args = parser.parse_args()
+
     service = get_drive_service()
     if not service:
         sys.exit(1)
 
-    folder_id = input("Veuillez entrer l'ID du dossier Google Drive : ").strip()
+    folder_id = args.folder_id
+    if not folder_id:
+        folder_id = input("Veuillez entrer l'ID du dossier Google Drive : ").strip()
 
     if not folder_id:
         print("L'ID du dossier ne peut pas être vide.")
@@ -106,7 +118,7 @@ def main():
         print(f"📁 {folder['name']}")
         
         # Lance l'affichage de l'arborescence
-        display_tree(service, folder_id)
+        display_tree(service, folder_id, max_depth=args.max_depth)
 
     except HttpError as error:
         if error.resp.status == 404:
